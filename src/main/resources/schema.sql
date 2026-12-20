@@ -1,1 +1,47 @@
-x
+CREATE TABLE IF NOT EXISTS accounts (
+  id BIGINT PRIMARY KEY,
+  owner VARCHAR(80) NOT NULL,
+  balance DECIMAL(15,2) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  account_id BIGINT NOT NULL,
+  amount DECIMAL(15,2) NOT NULL,
+  kind VARCHAR(20) NOT NULL,
+  created_at TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transfers (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  from_account BIGINT NOT NULL,
+  to_account BIGINT NOT NULL,
+  amount DECIMAL(15,2) NOT NULL,
+  status VARCHAR(20) NOT NULL,
+  created_at TIMESTAMP NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS check_results (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  kind VARCHAR(20) NOT NULL,
+  name VARCHAR(80) NOT NULL,
+  ts BIGINT NOT NULL,
+  outcome VARCHAR(20) NOT NULL,
+  status INT NOT NULL,
+  latency_ms BIGINT NOT NULL,
+  detail VARCHAR(500)
+);
+
+CREATE TABLE IF NOT EXISTS incidents (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(80) NOT NULL,
+  type VARCHAR(30) NOT NULL,
+  opened_at BIGINT NOT NULL,
+  closed_at BIGINT,
+  detail VARCHAR(500)
+);
+
+CREATE INDEX IF NOT EXISTS idx_check_results_ts ON check_results (ts);
+CREATE INDEX IF NOT EXISTS idx_incidents_open ON incidents (name, type, closed_at);
+
+CREATE ALIAS IF NOT EXISTS PAUSE_MS FOR 'monitor.demo.DemoData.pauseMs';

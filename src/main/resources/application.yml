@@ -1,0 +1,65 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:monitor;DB_CLOSE_DELAY=-1
+  sql:
+    init:
+      mode: always
+  task:
+    scheduling:
+      pool:
+        size: 4
+
+monitor:
+  interval-ms: 10000
+  log-interval-ms: 2000
+
+  services:
+    - name: balance-api
+      url: http://localhost:8080/mock/balance?account=1001
+      timeout-ms: 1000
+      json-field: currency
+      json-equals: USD
+      failures-to-down: 3
+    - name: transfer-status-api
+      url: http://localhost:8080/mock/transfer-status?id=77
+      timeout-ms: 1000
+      json-field: status
+      failures-to-down: 3
+
+  queries:
+    - name: balance-inquiry
+      sql: SELECT balance FROM accounts WHERE id = 1001
+      slow-ms: 100
+    - name: stuck-transfers
+      sql: SELECT COUNT(*) FROM transfers WHERE status = 'PENDING' AND created_at < DATEADD('MINUTE', -30, CURRENT_TIMESTAMP)
+      slow-ms: 100
+    - name: statement-scan
+      sql: SELECT PAUSE_MS(CAST(RAND() * 400 AS INT))
+      slow-ms: 250
+    - name: ledger-consistency
+      sql: SELECT 1 / CASE WHEN RAND() < 0.1 THEN 0 ELSE 1 END
+      slow-ms: 100
+
+  logs:
+    - name: mock-server
+      path: ./logs/mock-server.log
+      stale-after-seconds: 30
+      patterns:
+        - timeout
+        - connection refused
+        - slow response
+
+  webhook:
+    enabled: false
+    url: ""
+
+  reports:
+    dir: ./reports
+    cron: "0 5 0 * * *"
+
+  demo:
+    enabled: true
+    log-path: ./logs/mock-server.log
